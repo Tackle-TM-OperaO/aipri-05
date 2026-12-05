@@ -10,7 +10,7 @@
       --primary-dark: #c2185b;
       --bg: #fdf6f9;
       /* パネル類は半透明の白にして背景のロゴ格子タイルを透かす（検索枠・ボタン等の操作部品は不透明のまま） */
-      --card-bg: rgba(255, 255, 255, 0.72);
+      --card-bg: rgba(255, 255, 255, 0.50);
       --border: #f0d4e0;
       --text: #2d2d2d;
       --muted: #6e6e6e;
@@ -38,7 +38,7 @@
       pointer-events: none;
       background-image:
         linear-gradient(#fdf6f9, #fdf6f9),
-        linear-gradient(rgba(253, 246, 249, 0.86), rgba(253, 246, 249, 0.86)),
+        linear-gradient(rgba(253, 246, 249, 0.45), rgba(253, 246, 249, 0.45)),
         url("images/bg_brick.jpg");
       background-size: 100% 24px, auto, 240px auto;
       background-position: center top, center, center;
@@ -46,8 +46,8 @@
     }
     .container { max-width: 1100px; margin: 0 auto; }
     header { text-align: center; margin-bottom: 18px; }
-    header h1 { font-size: 1.35rem; margin: 0 0 4px; color: var(--primary-dark); }
-    header p { font-size: 0.85rem; margin: 0; color: var(--muted); }
+    header h1 { font-size: 1.35rem; margin: 0 0 4px; color: var(--primary-dark); text-shadow: 0 1px 6px rgba(255,255,255,0.9), 0 0 2px rgba(255,255,255,0.9); }
+    header p { font-size: 0.85rem; margin: 0; color: #555; font-weight: 600; text-shadow: 0 1px 6px rgba(255,255,255,0.9), 0 0 2px rgba(255,255,255,0.9); }
 
     /* ===== v3: 左／右シリンダー 2パネル ===== */
     .cylinders {
@@ -56,9 +56,6 @@
       gap: 16px;
       align-items: start;
       margin-bottom: 16px;
-    }
-    @media (max-width: 820px) {
-      .cylinders { grid-template-columns: 1fr; }
     }
     .panel {
       background: var(--card-bg);
@@ -216,13 +213,13 @@
     }
     .p-alert .thumb, .p-alert .thumb-placeholder { width: 36px; height: 52px; font-size: 0.6rem; }
     .alert-warn { background: #fff8e1; color: #8d6e00; border: 1px solid #ffe082; }
-    .match-card.candidate { border-style: dashed; background: rgba(255, 253, 245, 0.55); }
+    .match-card.candidate { border-style: dashed; background: rgba(255, 253, 245, 0.42); }
     .fuzzy-note { font-size: 0.88rem; color: #8d6e00; background: #fff8e1; border-radius: 6px; padding: 6px 10px; margin: 0 0 10px; }
     .overflow-note { font-size: 0.85rem; color: var(--muted); margin: 4px 0 12px; }
     /* ===== 次の1枚予想 ===== */
     .prediction {
       /* パネル（半透明）の内側なので、柄が透けるよう少し薄めの半透明 */
-      background: rgba(255, 255, 255, 0.55);
+      background: rgba(255, 255, 255, 0.42);
       border: 2px solid var(--primary);
       border-radius: 10px;
       padding: 14px;
@@ -254,7 +251,7 @@
     .predict-list li.p-target .predict-basis { color: #7a4d00; }
     .match-card {
       /* パネル（半透明）の内側なので、柄が透けるよう少し薄めの半透明 */
-      background: rgba(255, 255, 255, 0.55);
+      background: rgba(255, 255, 255, 0.42);
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 14px;
@@ -281,44 +278,21 @@
     .step-num { font-weight: 700; color: var(--primary); min-width: 54px; }
     .star4 { background-color: #fff8e1; font-weight: 700; color: #b26a00; border-radius: 4px; }
 
-    /* ===== 並びトグル（自動／横並び） ===== */
-    .layout-toggle {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      margin-bottom: 14px;
-      font-size: 0.9rem;
-      font-weight: 700;
-      color: #555;
+    /* ===== 常に横並び（左右2列固定）。狭い画面ではパネル内をコンパクトにする ===== */
+    @media (max-width: 820px) {
+      body { padding: 10px; }
+      .cylinders { grid-template-columns: 1fr 1fr; gap: 8px; }
+      .panel { padding: 10px 8px; }
+      .panel h2 { font-size: 0.95rem; margin-bottom: 8px; }
+      .slot { margin-bottom: 10px; }
+      .slot label { font-size: 0.82rem; }
+      .filter-input { font-size: 0.82rem; padding: 6px 8px; }
+      .dropdown-toggle { min-height: 46px; padding: 6px 8px; font-size: 0.85rem; gap: 6px; }
+      .dropdown-toggle .thumb,
+      .dropdown-toggle .thumb-placeholder { width: 26px; height: 38px; }
+      .match-card, .prediction { padding: 10px 8px; }
+      .next-list li, .predict-list li { font-size: 0.82rem; }
     }
-    .layout-toggle .segmented {
-      display: inline-flex;
-      border: 2px solid var(--primary);
-      border-radius: 999px;
-      overflow: hidden;
-      background: #fff;
-    }
-    .layout-toggle button {
-      border-radius: 0;
-      padding: 7px 22px;
-      font-size: 0.92rem;
-      background: #fff;
-      color: var(--primary-dark);
-    }
-    .layout-toggle button.active { background: var(--primary); color: #fff; }
-    /* 横並び：狭い画面でも左右2列を維持し、パネル内をコンパクトにする */
-    body.layout-side .cylinders { grid-template-columns: 1fr 1fr; gap: 8px; }
-    body.layout-side .panel { padding: 10px 8px; }
-    body.layout-side .panel h2 { font-size: 0.95rem; margin-bottom: 8px; }
-    body.layout-side .slot { margin-bottom: 10px; }
-    body.layout-side .slot label { font-size: 0.82rem; }
-    body.layout-side .filter-input { font-size: 0.82rem; padding: 6px 8px; }
-    body.layout-side .dropdown-toggle { min-height: 46px; padding: 6px 8px; font-size: 0.85rem; gap: 6px; }
-    body.layout-side .dropdown-toggle .thumb,
-    body.layout-side .dropdown-toggle .thumb-placeholder { width: 26px; height: 38px; }
-    body.layout-side .match-card, body.layout-side .prediction { padding: 10px 8px; }
-    body.layout-side .next-list li, body.layout-side .predict-list li { font-size: 0.82rem; }
     .status-bar { text-align: center; font-size: 0.8rem; color: var(--muted); margin-top: 8px; }
   </style>
 </head>
@@ -329,13 +303,6 @@
       <p>第5弾（OA5）全67種対応 v3（左／右シリンダー対応）</p>
     </header>
 
-    <div class="layout-toggle" role="group" aria-label="並び">
-      <span>並び</span>
-      <span class="segmented">
-        <button type="button" id="layoutAutoBtn">自動</button>
-        <button type="button" id="layoutSideBtn">横並び</button>
-      </span>
-    </div>
 
     <div class="cylinders">
       <section class="panel" id="panelLeft">
@@ -1822,33 +1789,6 @@ resultArea.appendChild(over);
         };
       }
     }
-
-    // ===== 並びトグル（自動／横並び、選択は localStorage に保存） =====
-    function initLayoutToggle() {
-      var KEY = "oa5-layout-mode";
-      var autoBtn = document.getElementById("layoutAutoBtn");
-      var sideBtn = document.getElementById("layoutSideBtn");
-      function apply(mode) {
-        var side = mode === "side";
-        document.body.classList.toggle("layout-side", side);
-        autoBtn.classList.toggle("active", !side);
-        sideBtn.classList.toggle("active", side);
-        autoBtn.setAttribute("aria-pressed", String(!side));
-        sideBtn.setAttribute("aria-pressed", String(side));
-      }
-      var saved = null;
-      try { saved = localStorage.getItem(KEY); } catch (e) { saved = null; }
-      apply(saved === "side" ? "side" : "auto");
-      autoBtn.addEventListener("click", function() {
-        apply("auto");
-        try { localStorage.setItem(KEY, "auto"); } catch (e) {}
-      });
-      sideBtn.addEventListener("click", function() {
-        apply("side");
-        try { localStorage.setItem(KEY, "side"); } catch (e) {}
-      });
-    }
-    initLayoutToggle();
 
     initApp();
   </script>
