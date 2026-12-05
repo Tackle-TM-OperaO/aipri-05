@@ -10,7 +10,7 @@
       --primary-dark: #c2185b;
       --bg: #fdf6f9;
       /* パネル類は半透明の白にして背景のロゴ格子タイルを透かす（検索枠・ボタン等の操作部品は不透明のまま） */
-      --card-bg: rgba(255, 255, 255, 0.50);
+      --card-bg: rgba(255, 255, 255, 0.28);
       --border: #f0d4e0;
       --text: #2d2d2d;
       --muted: #6e6e6e;
@@ -211,13 +211,13 @@
     }
     .p-alert .thumb, .p-alert .thumb-placeholder { width: 36px; height: 52px; font-size: 0.6rem; }
     .alert-warn { background: #fff8e1; color: #8d6e00; border: 1px solid #ffe082; }
-    .match-card.candidate { border-style: dashed; background: rgba(255, 253, 245, 0.42); }
+    .match-card.candidate { border-style: dashed; background: rgba(255, 253, 245, 0.25); }
     .fuzzy-note { font-size: 0.88rem; color: #8d6e00; background: #fff8e1; border-radius: 6px; padding: 6px 10px; margin: 0 0 10px; }
     .overflow-note { font-size: 0.85rem; color: var(--muted); margin: 4px 0 12px; }
     /* ===== 次の1枚予想 ===== */
     .prediction {
       /* パネル（半透明）の内側なので、柄が透けるよう少し薄めの半透明 */
-      background: rgba(255, 255, 255, 0.42);
+      background: rgba(255, 255, 255, 0.25);
       border: 2px solid var(--primary);
       border-radius: 10px;
       padding: 14px;
@@ -249,7 +249,7 @@
     .predict-list li.p-target .predict-basis { color: #7a4d00; }
     .match-card {
       /* パネル（半透明）の内側なので、柄が透けるよう少し薄めの半透明 */
-      background: rgba(255, 255, 255, 0.42);
+      background: rgba(255, 255, 255, 0.25);
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 14px;
