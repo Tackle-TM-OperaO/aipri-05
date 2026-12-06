@@ -9,8 +9,8 @@
       --primary: #e91e63;
       --primary-dark: #c2185b;
       --bg: #fdf6f9;
-      /* パネル類の背景は透明にして背景のロゴ格子タイルをそのまま見せる（検索枠・ボタン等の操作部品は不透明のまま） */
-      --card-bg: transparent;
+      /* パネル類の背景にはカード裏面タイル（bg_brick.jpg）を直接敷き、その上に薄い白を重ねて柄を見せる（検索枠・ボタン等の操作部品は不透明のまま） */
+      --panel-bg-image: linear-gradient(rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.45)), url("images/bg_brick.jpg");
       --border: #f0d4e0;
       --text: #2d2d2d;
       --muted: #6e6e6e;
@@ -22,26 +22,18 @@
       padding: 16px;
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
       background-color: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-    }
-    /* 背景は fixed レイヤーで敷く（iOS が attachment の fixed 指定を引き伸ばす問題の回避） */
-    /* セーブカード裏面（ロゴ格子）をレンガ造り（千鳥）配置で敷き詰め、半透明の白レイヤーで薄く見せる */
-    /* bg_brick.jpg は2タイル幅×2タイル高の合成画像（2行目が半タイルずれ）。表示240px幅＝タイル1枚120px相当 */
-    /* タイトル裏にもロゴ柄が見えるよう、上部の単色バンドは置かない */
-    body::before {
-      content: "";
-      position: fixed;
-      inset: 0;
-      z-index: -1;
-      pointer-events: none;
+      /* ページ全体の背景も body 自身にタイルを直接敷く（fixedレイヤーはiOSで全面に効かないため使わない） */
       background-image:
         linear-gradient(rgba(253, 246, 249, 0.35), rgba(253, 246, 249, 0.35)),
         url("images/bg_brick.jpg");
       background-size: auto, 240px auto;
       background-position: center, center;
       background-repeat: repeat, repeat;
+      color: var(--text);
+      line-height: 1.5;
     }
+    /* 背景タイルは body と各パネルに直接敷く方式（旧 body::before の fixed レイヤーは iOS で画面下部にしか出なかったため廃止） */
+    /* bg_brick.jpg は2タイル幅×2タイル高の合成画像（2行目が半タイルずれ）。表示240px幅＝タイル1枚120px相当 */
     .container { max-width: 1100px; margin: 0 auto; }
     header { text-align: center; margin-bottom: 18px; }
     header h1 { font-size: 1.35rem; margin: 0 0 4px; color: var(--primary-dark); text-shadow: 0 1px 6px rgba(255,255,255,0.9), 0 0 2px rgba(255,255,255,0.9); }
@@ -56,7 +48,11 @@
       margin-bottom: 16px;
     }
     .panel {
-      background: var(--card-bg);
+      /* パネル自体にカード裏面タイルを直接敷き、薄い白オーバーレイで可読性を確保する */
+      background-color: var(--bg);
+      background-image: var(--panel-bg-image);
+      background-size: auto, 240px auto;
+      background-repeat: repeat, repeat;
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 16px;
@@ -166,7 +162,10 @@
     }
 
     .controls {
-      background: var(--card-bg);
+      background-color: var(--bg);
+      background-image: var(--panel-bg-image);
+      background-size: auto, 240px auto;
+      background-repeat: repeat, repeat;
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 16px;
@@ -214,13 +213,13 @@
     }
     .p-alert .thumb, .p-alert .thumb-placeholder { width: 36px; height: 52px; font-size: 0.6rem; }
     .alert-warn { background: #fff8e1; color: #8d6e00; border: 1px solid #ffe082; }
-    .match-card.candidate { border-style: dashed; background: transparent; }
+    .match-card.candidate { border-style: dashed; background: rgba(255, 253, 245, 0.4); }
     .fuzzy-note { font-size: 0.88rem; color: #8d6e00; background: #fff8e1; border-radius: 6px; padding: 6px 10px; margin: 0 0 10px; }
     .overflow-note { font-size: 0.85rem; color: var(--muted); margin: 4px 0 12px; }
     /* ===== 次の1枚予想 ===== */
     .prediction {
-      /* 背景は透明にして柄をそのまま見せる */
-      background: transparent;
+      /* パネルのタイル柄の上に薄い白を重ね、柄を透かしつつ読みやすくする */
+      background: rgba(255, 255, 255, 0.35);
       border: 2px solid var(--primary);
       border-radius: 10px;
       padding: 14px;
@@ -251,8 +250,8 @@
     .predict-list li.p-target .predict-pct { color: #7a4d00; }
     .predict-list li.p-target .predict-basis { color: #7a4d00; }
     .match-card {
-      /* 背景は透明にして柄をそのまま見せる */
-      background: transparent;
+      /* パネルのタイル柄の上に薄い白を重ね、柄を透かしつつ読みやすくする */
+      background: rgba(255, 255, 255, 0.35);
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 14px;
