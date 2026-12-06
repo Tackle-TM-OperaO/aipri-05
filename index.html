@@ -94,7 +94,6 @@
       border-bottom-color: var(--right-border);
     }
     #panelRight .prediction { border-color: var(--right-primary); }
-    #panelRight .step-num { color: var(--right-primary); }
     #panelRight .dropdown-item:hover { background: #eef7fe; }
     #panelRight .dropdown-item.selected { background: #e3f2fd; }
     .panel h2 {
@@ -335,17 +334,21 @@
       border-bottom: 1px dashed var(--border);
       padding-bottom: 6px;
     }
-    .next-list { list-style: none; padding: 0; margin: 0; }
+    /* 詳細結果（次の15枚）はカード画像のみを左から順に並べる（テキストは出さない） */
+    .next-list { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
     .next-list li {
-      padding: 6px 8px;
-      border-bottom: 1px solid #f4f4f4;
-      font-size: 0.9rem;
-      display: flex;
-      gap: 8px;
-      align-items: center;
+      display: block;
+      padding: 0;
+      line-height: 0;
     }
-    .next-list li:last-child { border-bottom: none; }
-    .step-num { font-weight: 700; color: var(--primary); min-width: 54px; }
+    .next-list .thumb, .next-list .thumb-placeholder { width: 54px; height: 78px; font-size: 0.6rem; }
+    /* Pカードはオレンジ枠で目立たせる */
+    .next-list li.p-target .thumb, .next-list li.p-target .thumb-placeholder {
+      border: 3px solid #ff8f00;
+      box-shadow: 0 2px 8px rgba(255, 143, 0, 0.45);
+    }
+    /* ★4は金色の枠で目立たせる */
+    .next-list li.star4 .thumb, .next-list li.star4 .thumb-placeholder { border: 2px solid #ffb300; }
     .star4 { background-color: #fff8e1; font-weight: 700; color: #b26a00; border-radius: 4px; }
 
     /* ===== 常に横並び（左右2列固定）。狭い画面ではパネル内をコンパクトにする ===== */
@@ -1641,14 +1644,11 @@ const li = document.createElement("li");
 if (cardText.indexOf("★4")!== -1) {
 li.className = "star4";
 }
-const step = document.createElement("span");
-step.className = "step-num";
-step.textContent = (k + 1) + "枚目:";
-li.appendChild(step);
+if (P_ALERT_TARGETS.indexOf(cardId(cardText))!== -1) {
+li.classList.add("p-target");
+}
+// 詳細結果はカード画像のみ表示（番号・名前・レアリティのテキストは出さない）
 li.appendChild(makeThumb(cardText));
-const name = document.createElement("span");
-name.textContent = cardText;
-li.appendChild(name);
 ul.appendChild(li);
 }
 box.appendChild(ul);
