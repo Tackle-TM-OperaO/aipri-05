@@ -349,6 +349,11 @@
     }
     /* ★4は金色の枠で目立たせる */
     .next-list li.star4 .thumb, .next-list li.star4 .thumb-placeholder { border: 2px solid #ffb300; }
+    /* Pカードは全て★4でもあるため、両クラスが付いた場合はオレンジ枠を優先する */
+    .next-list li.p-target.star4 .thumb, .next-list li.p-target.star4 .thumb-placeholder {
+      border: 3px solid #ff8f00;
+      box-shadow: 0 2px 8px rgba(255, 143, 0, 0.45);
+    }
     .star4 { background-color: #fff8e1; font-weight: 700; color: #b26a00; border-radius: 4px; }
 
     /* ===== 常に横並び（左右2列固定）。狭い画面ではパネル内をコンパクトにする ===== */
