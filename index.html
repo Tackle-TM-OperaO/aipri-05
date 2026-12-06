@@ -21,24 +21,29 @@
       --right-primary: #2196f3;
     }
     * { box-sizing: border-box; }
-    html { background-color: var(--bg); }
-    body {
-      margin: 0;
-      padding: 16px;
-      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+    html {
       background-color: var(--bg);
-      /* ページ全体の背景も body 自身にタイルを直接敷く（fixedレイヤーはiOSで全面に効かないため使わない） */
+      /* 背景柄は html（ルート要素）に敷く：htmlの背景はページのキャンバス全体に伝播して描画されるため、
+         bodyに敷いた場合に iOS Chrome で起きる「一部だけ平坦なまま」にならず全面にタイル表示される */
       background-image:
         linear-gradient(rgba(253, 246, 249, 0.35), rgba(253, 246, 249, 0.35)),
         url("images/bg_brick.jpg");
       background-size: auto, 240px auto;
-      background-position: center, center;
+      background-position: 0 0, 0 0;
       background-repeat: repeat, repeat;
+      min-height: 100%;
+    }
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+      /* body 自身は透明にして、html の背景柄を全面に見せる */
+      background: transparent;
       color: var(--text);
       line-height: 1.5;
+      min-height: 100vh;
     }
-    /* 背景タイルは body に直接敷く方式（旧 body::before の fixed レイヤーは iOS で画面下部にしか出なかったため廃止）。パネルには柄を入れず色分けした単色にする */
-    /* bg_brick.jpg は2タイル幅×2タイル高の合成画像（2行目が半タイルずれ）。表示240px幅＝タイル1枚120px相当 */
+    /* bg_brick.jpg は2タイル幅×2タイル高の合成画像（右列が縦に半タイルずれたレンガ積み）。表示240px幅＝タイル1枚120px相当。パネルには柄を入れず色分けした単色にする */
     .container { max-width: 1100px; margin: 0 auto; }
     header { text-align: center; margin-bottom: 18px; }
     header h1 { font-size: 1.35rem; margin: 0 0 4px; color: var(--primary-dark); text-shadow: 0 1px 6px rgba(255,255,255,0.9), 0 0 2px rgba(255,255,255,0.9); }
