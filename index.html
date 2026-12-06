@@ -67,6 +67,15 @@
       border-bottom: 2px solid var(--border);
       padding-bottom: 6px;
     }
+    /* 入力部品（絞り込み入力・ドロップダウン）の土台には柄を入れず、不透明な従来色にする */
+    .slots {
+      background: #fff;
+      background-image: none;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
     .slot { margin-bottom: 14px; }
     .slot:last-of-type { margin-bottom: 4px; }
     .slot label { display: block; font-weight: 700; font-size: 0.9rem; margin-bottom: 6px; color: #444; }
@@ -162,10 +171,9 @@
     }
 
     .controls {
+      /* リセットボタンの土台には柄を入れず、不透明な従来色にする */
       background-color: var(--bg);
-      background-image: var(--panel-bg-image);
-      background-size: auto, 240px auto;
-      background-repeat: repeat, repeat;
+      background-image: none;
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 16px;
@@ -284,6 +292,7 @@
       .cylinders { grid-template-columns: 1fr 1fr; gap: 8px; }
       .panel { padding: 10px 8px; }
       .panel h2 { font-size: 0.95rem; margin-bottom: 8px; }
+      .slots { padding: 8px; margin-bottom: 10px; }
       .slot { margin-bottom: 10px; }
       .slot label { font-size: 0.82rem; }
       .filter-input { font-size: 0.82rem; padding: 6px 8px; }
