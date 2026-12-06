@@ -94,7 +94,6 @@
       border-bottom-color: var(--right-border);
     }
     #panelRight .prediction { border-color: var(--right-primary); }
-    #panelRight .predict-pct { color: var(--right-accent); }
     #panelRight .step-num { color: var(--right-primary); }
     #panelRight .dropdown-item:hover { background: #eef7fe; }
     #panelRight .dropdown-item.selected { background: #e3f2fd; }
@@ -240,12 +239,11 @@
     .alert-error { background: #ffebee; color: #c62828; border: 1px solid #ffcdd2; }
     .alert-success { background: #e8f5e9; color: #2e7d32; border: 1px solid #c8e6c9; }
     .alert-info { background: #e3f2fd; color: #1565c0; border: 1px solid #bbdefb; }
-    /* 結果エリアは固定高さ＋内部スクロール：入力・結果の有無でパネルの大きさが変わらない */
+    /* 結果エリアは自然な高さ：結果に応じてパネルが下に伸びる。横幅はグリッド(1fr 1fr)＋min-width:0で常に固定 */
     .result-area {
       margin-top: 14px;
-      height: 540px;
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
+      /* パネルが縦に伸びたとき、結果エリアも追随して埋める */
+      flex: 1;
       border: 1px dashed var(--border);
       border-radius: 10px;
       padding: 10px;
@@ -305,34 +303,22 @@
       padding: 14px;
       margin-bottom: 12px;
     }
-    .predict-list { list-style: none; padding: 0; margin: 0; }
+    /* 予想候補は画像のみを横に並べて表示（名前・確率テキストは出さない） */
+    .predict-list { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
     .predict-list li {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      padding: 6px 8px;
-      border-bottom: 1px solid #f4f4f4;
-      font-size: 0.9rem;
+      display: block;
+      padding: 0;
+      line-height: 0;
     }
-    .predict-list li:last-child { border-bottom: none; }
-    .predict-list .thumb, .predict-list .thumb-placeholder { width: 36px; height: 52px; font-size: 0.6rem; }
-    .predict-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .predict-list .thumb, .predict-list .thumb-placeholder { width: 54px; height: 78px; font-size: 0.6rem; }
     /* 予想候補はタップで次の入力欄に入力できる */
     .predict-list li.tap { cursor: pointer; }
     .predict-list li.tap:active { filter: brightness(0.96); }
     .predict-hint { font-size: 0.78rem; color: var(--muted); margin: 0 0 6px; }
-    .predict-pct { font-weight: 800; color: var(--primary-dark); min-width: 46px; text-align: right; }
-    .predict-basis { color: var(--muted); font-size: 0.82rem; white-space: nowrap; }
-    .predict-list li.p-target {
-      background: linear-gradient(90deg, #fff3e0, #ffe082);
-      border: 2px solid #ff8f00;
-      border-radius: 8px;
-      color: #7a4d00;
-      font-weight: 800;
-      box-shadow: 0 2px 8px rgba(255, 143, 0, 0.35);
+    .predict-list li.p-target .thumb, .predict-list li.p-target .thumb-placeholder {
+      border: 3px solid #ff8f00;
+      box-shadow: 0 2px 8px rgba(255, 143, 0, 0.45);
     }
-    .predict-list li.p-target .predict-pct { color: #7a4d00; }
-    .predict-list li.p-target .predict-basis { color: #7a4d00; }
     .match-card {
       /* パネル単色の上に薄い白を重ねた平坦なボックス */
       background: rgba(255, 255, 255, 0.55);
@@ -376,7 +362,7 @@
       .dropdown-toggle .thumb,
       .dropdown-toggle .thumb-placeholder { width: 26px; height: 38px; }
       .match-card, .prediction { padding: 10px 8px; }
-      .result-area { height: 430px; padding: 8px; }
+      .result-area { padding: 8px; }
       .next-list li, .predict-list li { font-size: 0.82rem; }
       .star4-banner { font-size: 0.98rem; padding: 8px 10px; gap: 8px; }
       .star4-banner .thumb, .star4-banner .thumb-placeholder { width: 40px; height: 58px; }
@@ -1703,8 +1689,9 @@ return a.card < b.card ? -1 : 1;
 return { top: entries.slice(0, 5), total: total };
 }
 
-// 予想ボックス（サムネイル＋カード名＋％＋根拠○か所）を組み立てる。
-// 対象Pカード（Pで終わる全カード7種）の行は目立つ色にする。
+// 予想ボックスを組み立てる。候補はカード画像（サムネイル）のみを横に並べて表示し、
+// 名前・確率などのテキストは出さない。
+// 対象Pカード（Pで終わる全カード7種）の画像はオレンジ枠で目立たせる。
 // onPick が渡された場合、候補行をタップすると onPick(カード名) が呼ばれ、
 // 呼び出し側がそのカードを次の入力欄にセットする（候補が実際と違う場合もあるので入力枠は従来通り残す）。
 function buildPredictionBox(seq, cylinders, sideLabel, onPick) {
@@ -1740,18 +1727,6 @@ li.addEventListener("click", function() { onPick(card); });
 })(entry.card);
 }
 li.appendChild(makeThumb(entry.card));
-const name = document.createElement("span");
-name.className = "predict-name";
-name.textContent = entry.card;
-li.appendChild(name);
-const pct = document.createElement("span");
-pct.className = "predict-pct";
-pct.textContent = Math.round(entry.count / pred.total * 100) + "%";
-li.appendChild(pct);
-const basis = document.createElement("span");
-basis.className = "predict-basis";
-basis.textContent = "（" + entry.count + "か所）";
-li.appendChild(basis);
 ul.appendChild(li);
 }
 box.appendChild(ul);
