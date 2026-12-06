@@ -54,7 +54,8 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 16px;
-      align-items: start;
+      /* 左右パネルは常に対になるよう高さをそろえる（結果の有無で片方だけ伸びない） */
+      align-items: stretch;
       margin-bottom: 16px;
     }
     .panel {
@@ -64,6 +65,10 @@
       border-radius: 12px;
       padding: 16px;
       box-shadow: 0 2px 6px rgba(233, 30, 99, 0.06);
+      /* 長いカード名などでパネル幅が押し広がらないようにし、中身は縦に積む */
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
     }
     /* 左パネル＝ピンク系 */
     #panelLeft {
@@ -235,8 +240,26 @@
     .alert-error { background: #ffebee; color: #c62828; border: 1px solid #ffcdd2; }
     .alert-success { background: #e8f5e9; color: #2e7d32; border: 1px solid #c8e6c9; }
     .alert-info { background: #e3f2fd; color: #1565c0; border: 1px solid #bbdefb; }
-    .result-area { margin-top: 14px; }
-    .result-area:empty { margin-top: 0; }
+    /* 結果エリアは固定高さ＋内部スクロール：入力・結果の有無でパネルの大きさが変わらない */
+    .result-area {
+      margin-top: 14px;
+      height: 540px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      background: rgba(255, 255, 255, 0.35);
+    }
+    #panelRight .result-area { border-color: var(--right-border); }
+    .result-area:empty::before {
+      content: "カードを選ぶと、ここに結果が表示されます";
+      display: block;
+      color: var(--muted);
+      font-size: 0.85rem;
+      text-align: center;
+      padding-top: 12px;
+    }
     /* ===== Pカード接近アラート（Pで終わる全カード7種） ===== */
     .p-alert {
       display: flex;
@@ -293,7 +316,11 @@
     }
     .predict-list li:last-child { border-bottom: none; }
     .predict-list .thumb, .predict-list .thumb-placeholder { width: 36px; height: 52px; font-size: 0.6rem; }
-    .predict-name { flex: 1; }
+    .predict-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    /* 予想候補はタップで次の入力欄に入力できる */
+    .predict-list li.tap { cursor: pointer; }
+    .predict-list li.tap:active { filter: brightness(0.96); }
+    .predict-hint { font-size: 0.78rem; color: var(--muted); margin: 0 0 6px; }
     .predict-pct { font-weight: 800; color: var(--primary-dark); min-width: 46px; text-align: right; }
     .predict-basis { color: var(--muted); font-size: 0.82rem; white-space: nowrap; }
     .predict-list li.p-target {
@@ -349,6 +376,7 @@
       .dropdown-toggle .thumb,
       .dropdown-toggle .thumb-placeholder { width: 26px; height: 38px; }
       .match-card, .prediction { padding: 10px 8px; }
+      .result-area { height: 430px; padding: 8px; }
       .next-list li, .predict-list li { font-size: 0.82rem; }
       .star4-banner { font-size: 0.98rem; padding: 8px 10px; gap: 8px; }
       .star4-banner .thumb, .star4-banner .thumb-placeholder { width: 40px; height: 58px; }
@@ -1515,7 +1543,7 @@
 
     // パネル内に3スロット分のピッカーを作る共通処理
     function buildPanel(panelEl) {
-      const labels = ["1枚目（過去）", "2枚目（直前）", "3枚目（最新）"];
+      const labels = ["1枚目", "2枚目", "3枚目"];
       const placeholders = [
         "絞り込み（例: 004 / いのり / パンダ）",
         "絞り込み（例: 025 / あおい / サーカス）",
@@ -1677,7 +1705,9 @@ return { top: entries.slice(0, 5), total: total };
 
 // 予想ボックス（サムネイル＋カード名＋％＋根拠○か所）を組み立てる。
 // 対象Pカード（Pで終わる全カード7種）の行は目立つ色にする。
-function buildPredictionBox(seq, cylinders, sideLabel) {
+// onPick が渡された場合、候補行をタップすると onPick(カード名) が呼ばれ、
+// 呼び出し側がそのカードを次の入力欄にセットする（候補が実際と違う場合もあるので入力枠は従来通り残す）。
+function buildPredictionBox(seq, cylinders, sideLabel, onPick) {
 const pred = computePrediction(seq, cylinders);
 if (!pred) return null;
 const box = document.createElement("div");
@@ -1686,6 +1716,12 @@ const title = document.createElement("div");
 title.className = "match-title";
 title.textContent = sideLabel + " 次の1枚予想（入力" + seq.length + "枚・一致" + pred.total + "か所）";
 box.appendChild(title);
+if (onPick) {
+const hint = document.createElement("div");
+hint.className = "predict-hint";
+hint.textContent = "候補をタップすると、次の入力欄に入ります";
+box.appendChild(hint);
+}
 const ul = document.createElement("ul");
 ul.className = "predict-list";
 for (let r = 0; r < pred.top.length; r++) {
@@ -1695,6 +1731,13 @@ if (P_ALERT_TARGETS.indexOf(cardId(entry.card)) !== -1) {
 li.className = "p-target";
 } else if (entry.card.indexOf("★4") !== -1) {
 li.className = "star4";
+}
+if (onPick) {
+li.classList.add("tap");
+li.title = "タップで次の入力欄に入力";
+(function(card) {
+li.addEventListener("click", function() { onPick(card); });
+})(entry.card);
 }
 li.appendChild(makeThumb(entry.card));
 const name = document.createElement("span");
@@ -1739,7 +1782,16 @@ resultArea.innerHTML =
 return;
 }
 
-const predBox = buildPredictionBox(seq, cylinders, sideLabel);
+// 予想候補をタップしたら、最初の空き入力欄にそのカードをセットする（select が onChange を発火し、検索が更新される）。
+// 3枚すべて入力済みの場合は入れる先がないので何もしない。
+const predBox = buildPredictionBox(seq, cylinders, sideLabel, function(card) {
+for (let p = 0; p < pickers.length; p++) {
+if (!pickers[p].value) {
+pickers[p].select(card);
+return;
+}
+}
+});
 if (predBox) {
 resultArea.appendChild(predBox);
 }
@@ -1831,7 +1883,7 @@ const star4Banner = document.createElement("div");
 star4Banner.className = "star4-banner";
 star4Banner.appendChild(makeThumb(s0.card));
 const star4Msg = document.createElement("span");
-star4Msg.textContent = "見えちゃいました。次の星4は" + s0.dist + "枚後、" + s0.card + "です";
+star4Msg.textContent = "見えちゃいました。次の星4は" + s0.dist + "枚後、" + s0.card + "です♪";
 star4Banner.appendChild(star4Msg);
 resultArea.insertBefore(star4Banner, resultArea.firstChild);
 }
