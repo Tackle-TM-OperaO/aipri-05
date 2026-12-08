@@ -340,6 +340,32 @@
       display: block;
       padding: 0;
       line-height: 0;
+      position: relative;
+    }
+    /* 次の15枚の順番を示す小さい番号バッジ（画像左上に重ねる） */
+    .next-list .num-badge {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      z-index: 1;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 3px;
+      border-radius: 8px;
+      background: rgba(194, 24, 91, 0.9);
+      color: #fff;
+      font-size: 0.62rem;
+      font-weight: 700;
+      line-height: 16px;
+      text-align: center;
+      pointer-events: none;
+    }
+    /* ★4の前で改行するための区切り要素（幅いっぱいを取る） */
+    .next-list li.next-break {
+      flex-basis: 100%;
+      height: 0;
+      margin: 0;
+      padding: 0;
     }
     .next-list .thumb, .next-list .thumb-placeholder { width: 54px; height: 78px; font-size: 0.6rem; }
     /* Pカードはオレンジ枠で目立たせる */
@@ -2178,6 +2204,12 @@ const ul = document.createElement("ul");
 ul.className = "next-list";
 for (let k = 0; k < m.cards.length; k++) {
 const cardText = m.cards[k];
+// ★4の前で改行する（先頭のカードの前は除く）
+if (k > 0 && cardText.indexOf("★4")!== -1) {
+const br = document.createElement("li");
+br.className = "next-break";
+ul.appendChild(br);
+}
 const li = document.createElement("li");
 if (cardText.indexOf("★4")!== -1) {
 li.className = "star4";
@@ -2185,7 +2217,11 @@ li.className = "star4";
 if (P_ALERT_TARGETS.indexOf(cardId(cardText))!== -1) {
 li.classList.add("p-target");
 }
-// 詳細結果はカード画像のみ表示（番号・名前・レアリティのテキストは出さない）
+// 詳細結果はカード画像のみ表示（順番を示す小さい番号バッジ付き）
+const badge = document.createElement("span");
+badge.className = "num-badge";
+badge.textContent = String(k + 1);
+li.appendChild(badge);
 li.appendChild(makeThumb(cardText));
 ul.appendChild(li);
 }
