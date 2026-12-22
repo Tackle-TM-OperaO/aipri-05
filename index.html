@@ -103,6 +103,30 @@
       border-bottom: 2px solid var(--border);
       padding-bottom: 6px;
     }
+    /* パネル見出し行（見出し＋その側だけのリセットボタン） */
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 6px;
+      margin-bottom: 12px;
+    }
+    .panel-head h2 { border-bottom: none; margin: 0; padding-bottom: 0; }
+    #panelLeft .panel-head { border-bottom-color: var(--left-border); }
+    #panelRight .panel-head { border-bottom-color: var(--right-border); }
+    .btn-reset-side {
+      background: #fff;
+      border: 1px solid var(--border);
+      color: #555;
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
     /* 入力部品（絞り込み入力・ドロップダウン）の土台には柄を入れず、不透明な従来色にする */
     .slots {
       background: #fff;
@@ -497,13 +521,13 @@
 
     <div class="cylinders">
       <section class="panel" id="panelLeft">
-        <h2>左シリンダー</h2>
+        <div class="panel-head"><h2>左シリンダー</h2><button class="btn-reset-side" id="resetLeft" type="button">リセット</button></div>
         <div class="slots"></div>
         <div class="result-area" id="resultLeft"></div>
       </section>
 
       <section class="panel" id="panelRight">
-        <h2>右シリンダー</h2>
+        <div class="panel-head"><h2>右シリンダー</h2><button class="btn-reset-side" id="resetRight" type="button">リセット</button></div>
         <div class="slots"></div>
         <div class="result-area" id="resultRight"></div>
       </section>
@@ -3284,6 +3308,16 @@ resultArea.appendChild(over);
           all[i].reset();
         }
         resultLeft.innerHTML = "";
+        resultRight.innerHTML = "";
+      });
+
+      // その側だけのリセット（パネル見出し横のボタン）
+      document.getElementById("resetLeft").addEventListener("click", function() {
+        for (let i = 0; i < pickersLeft.length; i++) pickersLeft[i].reset();
+        resultLeft.innerHTML = "";
+      });
+      document.getElementById("resetRight").addEventListener("click", function() {
+        for (let i = 0; i < pickersRight.length; i++) pickersRight[i].reset();
         resultRight.innerHTML = "";
       });
 
