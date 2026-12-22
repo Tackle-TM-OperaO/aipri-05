@@ -341,6 +341,22 @@
     .want-yes { background: linear-gradient(90deg, #fce4ec, #f8bbd0); border: 3px solid var(--primary); color: var(--primary-dark); }
     .want-no { background: #eceff1; border: 2px solid #90a4ae; color: #455a64; }
     .want-maybe { background: linear-gradient(90deg, #fff8e1, #ffecb3); border: 2px dashed #ffb300; color: #7a4d00; }
+    /* 絶対欲しいカード選択グリッド（★4の30種を画像のみ・横6列×縦5列） */
+    .want-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+      padding-bottom: 12px;
+    }
+    .want-grid button {
+      padding: 2px;
+      border: 3px solid transparent;
+      border-radius: 8px;
+      background: #fff;
+      cursor: pointer;
+    }
+    .want-grid button.selected { border-color: var(--primary); background: #fce4ec; }
+    .want-grid .thumb, .want-grid .thumb-placeholder { width: 100%; height: auto; display: block; border-radius: 4px; }
     .alert-warn { background: #fff8e1; color: #8d6e00; border: 1px solid #ffe082; }
     .match-card.candidate { border-style: dashed; background: rgba(255, 253, 245, 0.55); }
     .fuzzy-note { font-size: 0.88rem; color: #8d6e00; background: #fff8e1; border-radius: 6px; padding: 6px 10px; margin: 0 0 10px; }
@@ -3282,13 +3298,39 @@ resultArea.appendChild(over);
 }
 
     function initApp() {
-      const wantPicker = new CardPicker(document.getElementById("wantSlot"), "絞り込み（例: 017P / エマ / パイレーツ）",
-        function(card) { return card.indexOf("★4") !== -1; });
-      if (wantCard) {
-        wantPicker.value = wantCard;
-        wantPicker.renderToggle();
-        wantPicker.renderMenu("");
+      // 絶対欲しいカード選択グリッド（★4のみ・画像だけ・横6列×縦5列、タップで選択／再タップで解除）
+      const wantGrid = document.createElement("div");
+      wantGrid.className = "want-grid";
+      document.getElementById("wantSlot").appendChild(wantGrid);
+      const wantButtons = {};
+      function renderWantGrid() {
+        for (const c in wantButtons) {
+          wantButtons[c].classList.toggle("selected", c === wantCard);
+        }
       }
+      for (let wi = 0; wi < ALL_CARDS.length; wi++) {
+        const wcard = ALL_CARDS[wi];
+        if (wcard.indexOf("★4") === -1) continue;
+        const wbtn = document.createElement("button");
+        wbtn.type = "button";
+        wbtn.title = wcard;
+        wbtn.appendChild(makeThumb(wcard));
+        (function(card) {
+          wbtn.addEventListener("click", function() {
+            wantCard = (wantCard === card) ? "" : card;
+            try {
+              if (wantCard) localStorage.setItem("oa5-want-card", wantCard);
+              else localStorage.removeItem("oa5-want-card");
+            } catch (e) {}
+            renderWantGrid();
+            updateSide(pickersLeft, CYLINDERS, resultLeft, "左シリンダー");
+            updateSide(pickersRight, CYLINDERS, resultRight, "右シリンダー");
+          });
+        })(wcard);
+        wantButtons[wcard] = wbtn;
+        wantGrid.appendChild(wbtn);
+      }
+      renderWantGrid();
       const pickersLeft = buildPanel(document.getElementById("panelLeft"));
       const pickersRight = buildPanel(document.getElementById("panelRight"));
       const resultLeft = document.getElementById("resultLeft");
@@ -3337,15 +3379,6 @@ resultArea.appendChild(over);
           updateSide(pickersRight, CYLINDERS, resultRight, "右シリンダー");
         };
       }
-      wantPicker.onChange = function() {
-        wantCard = wantPicker.value;
-        try {
-          if (wantCard) localStorage.setItem("oa5-want-card", wantCard);
-          else localStorage.removeItem("oa5-want-card");
-        } catch (e) {}
-        updateSide(pickersLeft, CYLINDERS, resultLeft, "左シリンダー");
-        updateSide(pickersRight, CYLINDERS, resultRight, "右シリンダー");
-      };
     }
 
     initApp();
