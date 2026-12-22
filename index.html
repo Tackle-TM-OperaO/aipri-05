@@ -289,6 +289,34 @@
       box-shadow: 0 3px 10px rgba(255, 179, 0, 0.45);
     }
     .star4-banner .thumb, .star4-banner .thumb-placeholder { width: 48px; height: 70px; font-size: 0.6rem; }
+    /* ===== 絶対欲しいカードお知らせ欄 ===== */
+    .want-card {
+      background-color: #fff;
+      border: 2px solid var(--primary);
+      border-radius: 12px;
+      padding: 12px 16px 4px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 6px rgba(233, 30, 99, 0.06);
+    }
+    .want-card h2 {
+      font-size: 1.05rem;
+      margin: 0 0 10px;
+      color: var(--primary-dark);
+    }
+    .want-banner {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      font-weight: 700;
+      font-size: 1.02rem;
+    }
+    .want-banner .thumb, .want-banner .thumb-placeholder { width: 48px; height: 70px; font-size: 0.6rem; }
+    .want-yes { background: linear-gradient(90deg, #fce4ec, #f8bbd0); border: 3px solid var(--primary); color: var(--primary-dark); }
+    .want-no { background: #eceff1; border: 2px solid #90a4ae; color: #455a64; }
+    .want-maybe { background: linear-gradient(90deg, #fff8e1, #ffecb3); border: 2px dashed #ffb300; color: #7a4d00; }
     .alert-warn { background: #fff8e1; color: #8d6e00; border: 1px solid #ffe082; }
     .match-card.candidate { border-style: dashed; background: rgba(255, 253, 245, 0.55); }
     .fuzzy-note { font-size: 0.88rem; color: #8d6e00; background: #fff8e1; border-radius: 6px; padding: 6px 10px; margin: 0 0 10px; }
@@ -461,6 +489,11 @@
       <p>第5弾（OA5）全67種対応 v3（左／右シリンダー対応）</p>
     </header>
 
+
+    <div class="want-card">
+      <h2>絶対欲しいカード</h2>
+      <div class="slot" id="wantSlot"></div>
+    </div>
 
     <div class="cylinders">
       <section class="panel" id="panelLeft">
@@ -2793,6 +2826,13 @@
     }
     CardPicker.all = [];
 
+    // 絶対欲しいカード（1枚だけ選択。localStorageに保存して次回も引き継ぐ）
+    let wantCard = "";
+    try {
+      const savedWant = localStorage.getItem("oa5-want-card") || "";
+      if (ALL_CARDS.indexOf(savedWant) !== -1) wantCard = savedWant;
+    } catch (e) {}
+
     // パネル内に3スロット分のピッカーを作る共通処理
     function buildPanel(panelEl) {
       const labels = ["1枚目", "2枚目", "3枚目"];
@@ -3073,11 +3113,23 @@ break;
 }
 }
 }
+// 絶対欲しいカード判定用（順向き完全一致のみ）：一致位置の直後から配列末尾まで探し、
+// 最初に現れるまでの距離（直後のカード＝1枚後）。なければ null。
+let wantDist = null;
+if (!ori.reversed && wantCard) {
+for (let j = i + 3; j < ori.seq.length; j++) {
+if (ori.seq[j] === wantCard) {
+wantDist = j - i - 2;
+break;
+}
+}
+}
 ori.exactList.push({
 cards: ori.seq.slice(i + 3, i + 18),
 alertCards: ori.seq.slice(i + 3, i + 23),
 candidate: false,
 star4: star4Info,
+want: wantDist,
 meta: meta, matchIndex: i, reversed: ori.reversed,
 title: sideLabel + " 配列パターン #" + (cylIdx + 1) + "（" + (i + 1) + "枚目付近）" +
 (meta && !ori.reversed ? "・分類" + meta.pattern : "") +
@@ -3137,6 +3189,40 @@ resultArea.insertBefore(star4Banner, resultArea.firstChild);
 }
 }
 
+// ===== 絶対欲しいカードお知らせ =====
+// 完全一致（順向き）の全件で、一致位置の直後から配列末尾までに欲しいカードがあるか判定する。
+// 全件にある／全件にない／候補で割れる、の3通りを結果エリア最上部に表示する。
+if (wantCard && exactFwd.length > 0) {
+let hasCount = 0;
+let minDist = null;
+let maxDist = null;
+for (let s = 0; s < exactFwd.length; s++) {
+const wd = exactFwd[s].want;
+if (wd !== null && wd !== undefined) {
+hasCount++;
+if (minDist === null || wd < minDist) minDist = wd;
+if (maxDist === null || wd > maxDist) maxDist = wd;
+}
+}
+const wantBanner = document.createElement("div");
+wantBanner.appendChild(makeThumb(wantCard));
+const wantMsg = document.createElement("span");
+if (hasCount === exactFwd.length) {
+wantBanner.className = "want-banner want-yes";
+wantMsg.textContent = minDist === maxDist
+? "絶対欲しいカードはあと" + minDist + "枚後にあるよ！"
+: "絶対欲しいカードはあと" + minDist + "〜" + maxDist + "枚後にあるよ！";
+} else if (hasCount === 0) {
+wantBanner.className = "want-banner want-no";
+wantMsg.textContent = "絶対欲しいカードはこの先にはないよ";
+} else {
+wantBanner.className = "want-banner want-maybe";
+wantMsg.textContent = "絶対欲しいカードは候補次第（" + exactFwd.length + "件中" + hasCount + "件にあるよ）";
+}
+wantBanner.appendChild(wantMsg);
+resultArea.insertBefore(wantBanner, resultArea.firstChild);
+}
+
 if (exactAll.length > 0) {
 const banner = document.createElement("div");
 banner.className = "alert alert-success";
@@ -3168,6 +3254,12 @@ resultArea.appendChild(over);
 }
 
     function initApp() {
+      const wantPicker = new CardPicker(document.getElementById("wantSlot"), "絞り込み（例: 017P / エマ / パイレーツ）");
+      if (wantCard) {
+        wantPicker.value = wantCard;
+        wantPicker.renderToggle();
+        wantPicker.renderMenu("");
+      }
       const pickersLeft = buildPanel(document.getElementById("panelLeft"));
       const pickersRight = buildPanel(document.getElementById("panelRight"));
       const resultLeft = document.getElementById("resultLeft");
@@ -3206,6 +3298,15 @@ resultArea.appendChild(over);
           updateSide(pickersRight, CYLINDERS, resultRight, "右シリンダー");
         };
       }
+      wantPicker.onChange = function() {
+        wantCard = wantPicker.value;
+        try {
+          if (wantCard) localStorage.setItem("oa5-want-card", wantCard);
+          else localStorage.removeItem("oa5-want-card");
+        } catch (e) {}
+        updateSide(pickersLeft, CYLINDERS, resultLeft, "左シリンダー");
+        updateSide(pickersRight, CYLINDERS, resultRight, "右シリンダー");
+      };
     }
 
     initApp();
