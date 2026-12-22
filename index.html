@@ -2725,8 +2725,9 @@
     // ===== カードピッカー部品（絞り込み入力＋サムネイル付きドロップダウン） =====
     // 左右6スロットはすべてこのクラスを使う。各インスタンスが独立した選択状態を持つ。
     class CardPicker {
-      constructor(slotEl, filterPlaceholder) {
+      constructor(slotEl, filterPlaceholder, cardFilter) {
         this.value = "";
+        this.cardFilter = cardFilter || null;
         this.root = document.createElement("div");
         this.root.className = "dropdown";
 
@@ -2795,6 +2796,9 @@
         let shown = 0;
         for (let i = 0; i < ALL_CARDS.length; i++) {
           const card = ALL_CARDS[i];
+          if (this.cardFilter && !this.cardFilter(card)) {
+            continue;
+          }
           if (lowerKey && card.toLowerCase().indexOf(lowerKey) === -1) {
             continue;
           }
@@ -3278,7 +3282,8 @@ resultArea.appendChild(over);
 }
 
     function initApp() {
-      const wantPicker = new CardPicker(document.getElementById("wantSlot"), "絞り込み（例: 017P / エマ / パイレーツ）");
+      const wantPicker = new CardPicker(document.getElementById("wantSlot"), "絞り込み（例: 017P / エマ / パイレーツ）",
+        function(card) { return card.indexOf("★4") !== -1; });
       if (wantCard) {
         wantPicker.value = wantCard;
         wantPicker.renderToggle();
