@@ -357,6 +357,28 @@
     }
     .want-grid button.selected { border-color: var(--primary); background: #fce4ec; }
     .want-grid .thumb, .want-grid .thumb-placeholder { width: 100%; height: auto; display: block; border-radius: 4px; }
+    /* 絶対欲しいカード欄の見出し行（選択中サムネ＋開閉ボタン）。グリッドは初期状態で閉じている */
+    .want-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .want-head h2 { margin: 0; }
+    #wantSelected { display: inline-flex; align-items: center; color: #888; font-size: 0.85rem; font-weight: 700; }
+    #wantSelected .thumb, #wantSelected .thumb-placeholder { height: 44px; width: auto; border-radius: 4px; }
+    .btn-want-toggle {
+      margin-left: auto;
+      background: #fff;
+      border: 1px solid var(--border);
+      color: var(--primary-dark);
+      font-size: 1rem;
+      font-weight: 700;
+      padding: 4px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
     .alert-warn { background: #fff8e1; color: #8d6e00; border: 1px solid #ffe082; }
     .match-card.candidate { border-style: dashed; background: rgba(255, 253, 245, 0.55); }
     .fuzzy-note { font-size: 0.88rem; color: #8d6e00; background: #fff8e1; border-radius: 6px; padding: 6px 10px; margin: 0 0 10px; }
@@ -531,8 +553,12 @@
 
 
     <div class="want-card">
-      <h2>絶対欲しいカード</h2>
-      <div class="slot" id="wantSlot"></div>
+      <div class="want-head">
+        <h2>絶対欲しいカード</h2>
+        <span id="wantSelected"></span>
+        <button class="btn-want-toggle" id="wantToggle" type="button">▽</button>
+      </div>
+      <div class="slot" id="wantSlot" hidden></div>
     </div>
 
     <div class="cylinders">
@@ -3307,7 +3333,18 @@ resultArea.appendChild(over);
         for (const c in wantButtons) {
           wantButtons[c].classList.toggle("selected", c === wantCard);
         }
+        const selEl = document.getElementById("wantSelected");
+        selEl.innerHTML = "";
+        if (wantCard) selEl.appendChild(makeThumb(wantCard));
+        else selEl.textContent = "未選択";
       }
+      // グリッドの開閉（初期状態は閉じている）
+      document.getElementById("wantToggle").addEventListener("click", function() {
+        const slotEl = document.getElementById("wantSlot");
+        const willOpen = slotEl.hidden;
+        slotEl.hidden = !willOpen;
+        this.textContent = willOpen ? "△" : "▽";
+      });
       for (let wi = 0; wi < ALL_CARDS.length; wi++) {
         const wcard = ALL_CARDS[wi];
         if (wcard.indexOf("★4") === -1) continue;
