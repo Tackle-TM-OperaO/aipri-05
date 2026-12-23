@@ -2798,14 +2798,462 @@
       { pattern: "②", start: 1 },
       null,
       null,
-      { seq: cyl, reversed: false, exactList: exactFwd, fuzzyList: fuzzyFwd},
-      { seq: rev, reversed: true, exactList: exactRev, fuzzyList: fuzzyRev},
       null,
       null,
       null,
       null,
       null,
       null
+    ];
+
+    // パターンごとのランダム/固定枠：位置 -> 候補（008/009/016は通常★4）
+    const SIX = ["004P", "007P", "020P", "008", "009", "016"];
+    const PATTERN_SLOTS = {
+      "①": { 38: ["005P", "012P"], 71: SIX, 99: ["014P", "017P"] },
+      "②": { 24: SIX, 52: ["007P"], 92: ["005P", "012P"] },
+      "③": { 32: ["020P"], 60: SIX, 85: ["004P", "007P", "020P"] },
+      "④": { 37: SIX, 57: ["014P", "017P"], 98: ["004P"] },
+      "⑤": { 24: SIX, 51: ["004P", "007P", "020P"], 85: ["014P", "017P"] },
+      "⑥": { 39: ["005P", "012P"], 64: SIX, 98: ["004P"] },
+      "⑦": { 45: ["020P"], 66: SIX, 99: ["005P", "012P"] },
+      "⑧": { 29: SIX, 56: ["007P"], 91: ["014P", "017P"] }
+    };
+
+    function cardId(card) {
+      return card.split(" ")[0];
+    }
+
+    // Pカード接近アラートの対象（Pで終わる全カード7種）
+    const P_ALERT_TARGETS = ["OA5-004P", "OA5-005P", "OA5-007P", "OA5-012P", "OA5-014P", "OA5-017P", "OA5-020P"];
+
+    function imagePath(card) {
+      return "images/" + cardId(card) + ".jpg";
+    }
+
+    function makePlaceholder() {
+      const div = document.createElement("div");
+      div.className = "thumb-placeholder";
+      div.textContent = "画像なし";
+      return div;
+    }
+
+    // サムネイル要素を作る（画像判定はファイル有無方式、P版も含め全カード共通）。
+    // - 全カードとも img を読み込み、失敗したら onerror でプレースホルダーに差し替える。
+    //   → images/ にファイルを置くだけで自動表示される。
+    function makeThumb(card) {
+      const img = document.createElement("img");
+      img.className = "thumb";
+      img.src = imagePath(card);
+      img.alt = cardId(card);
+      img.loading = "lazy";
+      img.addEventListener("error", function() {
+        img.replaceWith(makePlaceholder());
+      });
+      return img;
+    }
+
+    // ===== カードピッカー部品（絞り込み入力＋サムネイル付きドロップダウン） =====
+    // 左右6スロットはすべてこのクラスを使う。各インスタンスが独立した選択状態を持つ。
+    class CardPicker {
+      constructor(slotEl, filterPlaceholder, cardFilter) {
+        this.value = "";
+        this.cardFilter = cardFilter || null;
+        this.root = document.createElement("div");
+        this.root.className = "dropdown";
+
+        this.filterInput = document.createElement("input");
+        this.filterInput.type = "text";
+        this.filterInput.className = "filter-input";
+        this.filterInput.placeholder = filterPlaceholder || "絞り込み";
+
+        this.toggle = document.createElement("button");
+        this.toggle.type = "button";
+        this.toggle.className = "dropdown-toggle";
+
+        this.menu = document.createElement("div");
+        this.menu.className = "dropdown-menu";
+
+        this.root.appendChild(this.toggle);
+        this.root.appendChild(this.menu);
+        slotEl.appendChild(this.filterInput);
+        slotEl.appendChild(this.root);
+
+        const self = this;
+        this.toggle.addEventListener("click", function() {
+          const willOpen = !self.root.classList.contains("open");
+          CardPicker.closeAll();
+          if (willOpen) {
+            self.root.classList.add("open");
+          }
+        });
+        this.filterInput.addEventListener("input", function() {
+          self.renderMenu(self.filterInput.value);
+          self.root.classList.add("open");
+        });
+        this.filterInput.addEventListener("focus", function() {
+          CardPicker.closeAll(self);
+          self.root.classList.add("open");
+        });
+
+        CardPicker.all.push(this);
+        this.renderToggle();
+        this.renderMenu("");
+      }
+
+      renderToggle() {
+        this.toggle.innerHTML = "";
+        if (this.value) {
+          this.toggle.appendChild(makeThumb(this.value));
+          const span = document.createElement("span");
+          span.className = "toggle-text";
+          span.textContent = this.value;
+          this.toggle.appendChild(span);
+        } else {
+          const span = document.createElement("span");
+          span.className = "toggle-text";
+          span.textContent = "---- 選択してください ----";
+          this.toggle.appendChild(span);
+        }
+        const caret = document.createElement("span");
+        caret.className = "caret";
+        caret.textContent = "▼";
+        this.toggle.appendChild(caret);
+      }
+
+      renderMenu(keyword) {
+        const lowerKey = (keyword || "").trim().toLowerCase();
+        this.menu.innerHTML = "";
+        let shown = 0;
+        for (let i = 0; i < ALL_CARDS.length; i++) {
+          const card = ALL_CARDS[i];
+          if (this.cardFilter && !this.cardFilter(card)) {
+            continue;
+          }
+          if (lowerKey && card.toLowerCase().indexOf(lowerKey) === -1) {
+            continue;
+          }
+          shown++;
+          const item = document.createElement("button");
+          item.type = "button";
+          item.className = "dropdown-item" + (card === this.value ? " selected" : "");
+          item.appendChild(makeThumb(card));
+          const span = document.createElement("span");
+          span.textContent = card;
+          item.appendChild(span);
+          const self = this;
+          item.addEventListener("click", function() {
+            // 選択中のカードをもう一度押すと選択解除になる
+            self.select(card === self.value ? "" : card);
+            self.root.classList.remove("open");
+          });
+          this.menu.appendChild(item);
+        }
+        if (shown === 0) {
+          const empty = document.createElement("div");
+          empty.className = "dropdown-empty";
+          empty.textContent = "該当するカードがありません";
+          this.menu.appendChild(empty);
+        }
+      }
+
+      select(card) {
+        this.value = card;
+        this.renderToggle();
+        this.renderMenu(this.filterInput.value);
+        // ライブ検索用：選択が変わったら通知する
+        if (typeof this.onChange === "function") {
+          this.onChange();
+        }
+      }
+
+      reset() {
+        this.value = "";
+        this.filterInput.value = "";
+        this.renderToggle();
+        this.renderMenu("");
+        this.root.classList.remove("open");
+      }
+
+      static closeAll(except) {
+        for (let i = 0; i < CardPicker.all.length; i++) {
+          if (CardPicker.all[i] !== except) {
+            CardPicker.all[i].root.classList.remove("open");
+          }
+        }
+      }
+    }
+    CardPicker.all = [];
+
+    // 絶対欲しいカード（1枚だけ選択。localStorageに保存して次回も引き継ぐ）
+    let wantCard = "";
+    try {
+      const savedWant = localStorage.getItem("oa5-want-card") || "";
+      if (ALL_CARDS.indexOf(savedWant) !== -1) wantCard = savedWant;
+    } catch (e) {}
+
+    // パネル内に3スロット分のピッカーを作る共通処理
+    function buildPanel(panelEl) {
+      const labels = ["1枚目", "2枚目", "3枚目"];
+      const placeholders = [
+        "絞り込み（例: 004 / いのり / パンダ）",
+        "絞り込み（例: 025 / あおい / サーカス）",
+        "絞り込み（例: 057 / フォーチュ / ミッキー）"
+      ];
+      const slotsEl = panelEl.querySelector(".slots");
+      const pickers = [];
+      for (let i = 0; i < 3; i++) {
+        const slot = document.createElement("div");
+        slot.className = "slot";
+        const label = document.createElement("label");
+        label.textContent = labels[i];
+        slot.appendChild(label);
+        slotsEl.appendChild(slot);
+        pickers.push(new CardPicker(slot, placeholders[i]));
+      }
+      return pickers;
+    }
+
+// 配列1本分（seq）を走査し、完全一致の開始位置と1枚ズレ候補を返す
+function scanPattern(seq, chosen) {
+const exact = [];
+const fuzzy = [];
+for (let i = 0; i <= seq.length - 3; i++) {
+let diffCount = 0;
+let diffPos = -1;
+for (let k = 0; k < 3; k++) {
+if (seq[i + k]!== chosen[k]) {
+diffCount++;
+diffPos = k;
+}
+}
+if (diffCount === 0) {
+exact.push(i);
+} else if (diffCount === 1) {
+fuzzy.push({ i: i, diffPos: diffPos, diffCard: seq[i + diffPos]});
+}
+}
+return { exact: exact, fuzzy: fuzzy};
+}
+
+// マッチ1件分の結果ブロックを組み立てる（Pカード接近アラート付き）
+function buildMatchBox(m) {
+const box = document.createElement("div");
+box.className = "match-card" + (m.candidate? " candidate": "");
+
+// Pカード接近アラート：20回後までに対象P（Pで終わる全カード7種）があれば、
+// 最も近いもの1つをブロック先頭にバナー表示する（i番目＝あと i+1 回後）。
+// 表示リストは次の15枚のままだが、アラート判定は alertCards（20枚分）で行う。
+// 16〜20回後の場合は「15枚表示の範囲外」の注記を添える。
+let pIdx = -1;
+for (let k = 0; k < m.alertCards.length; k++) {
+if (P_ALERT_TARGETS.indexOf(cardId(m.alertCards[k]))!== -1) {
+pIdx = k;
+break;
+}
+}
+if (pIdx!== -1) {
+const pCard = m.alertCards[pIdx];
+const pAlert = document.createElement("div");
+pAlert.className = "p-alert";
+pAlert.appendChild(makeThumb(pCard));
+const pMsg = document.createElement("span");
+// 分類・開始位置が確定している断片では、P枠の候補表示にする
+// （例：あと○回後にP枠（014P/017Pの2種）っチュ！）。逆向き・未確定断片は従来表示。
+let slotText = null;
+if (m.meta && !m.reversed) {
+const pos = m.meta.start + m.matchIndex + 3 + pIdx;
+const slots = PATTERN_SLOTS[m.meta.pattern] || {};
+const cands = slots[pos];
+const short = cardId(pCard).replace(/^OA5-/, "");
+if (cands && cands.indexOf(short) !== -1) {
+slotText = cands.length === 1
+? "P枠（" + cands[0] + "固定）"
+: "P枠（" + cands.join("/") + "の" + cands.length + "種）";
+}
+}
+pMsg.textContent = "あと" + (pIdx + 1) + "回後に " +
+(slotText ? slotText : cardId(pCard).replace(/^OA5-/, "")) + "っチュ！" +
+(pIdx >= 15? "（15枚表示の範囲外）": "");
+pAlert.appendChild(pMsg);
+box.appendChild(pAlert);
+}
+
+const title = document.createElement("div");
+title.className = "match-title";
+title.textContent = m.title;
+box.appendChild(title);
+
+if (m.note) {
+const note = document.createElement("div");
+note.className = "fuzzy-note";
+note.textContent = m.note;
+box.appendChild(note);
+}
+
+if (m.cards.length === 0) {
+const p = document.createElement("p");
+p.style.margin = "0";
+p.style.fontSize = "0.9rem";
+p.textContent = "この位置の直後で配列が終了しています。";
+box.appendChild(p);
+} else {
+const ul = document.createElement("ul");
+ul.className = "next-list";
+for (let k = 0; k < m.cards.length; k++) {
+const cardText = m.cards[k];
+// ★4の前で改行する（先頭のカードの前は除く）
+if (k > 0 && cardText.indexOf("★4")!== -1) {
+const br = document.createElement("li");
+br.className = "next-break";
+ul.appendChild(br);
+}
+const li = document.createElement("li");
+if (cardText.indexOf("★4")!== -1) {
+li.className = "star4";
+}
+if (P_ALERT_TARGETS.indexOf(cardId(cardText))!== -1) {
+li.classList.add("p-target");
+}
+// 詳細結果はカード画像のみ表示（順番を示す小さい番号バッジ付き）
+const badge = document.createElement("span");
+badge.className = "num-badge";
+badge.textContent = String(k + 1);
+li.appendChild(badge);
+li.appendChild(makeThumb(cardText));
+ul.appendChild(li);
+}
+box.appendChild(ul);
+}
+return box;
+}
+
+// ===== 次の1枚予想 =====
+// 入力済みカード列（1〜3枚）に完全一致する位置を全パターン（正向き）から拾い、
+// その位置の「次のカード」を集計して、割合の高い順に上位5件を返す。
+// 集計対象は「次のカードが存在する一致位置」のみ（割合の合計が100%になる）。
+// 一致位置が0件なら null を返す（予想は表示しない）。
+function computePrediction(seq, cylinders) {
+const counts = {};
+let total = 0;
+for (let c = 0; c < cylinders.length; c++) {
+const cyl = cylinders[c];
+for (let i = 0; i + seq.length < cyl.length; i++) {
+let ok = true;
+for (let k = 0; k < seq.length; k++) {
+if (cyl[i + k] !== seq[k]) { ok = false; break; }
+}
+if (ok) {
+const next = cyl[i + seq.length];
+counts[next] = (counts[next] || 0) + 1;
+total++;
+}
+}
+}
+if (total === 0) return null;
+const entries = Object.keys(counts).map(function(card) {
+return { card: card, count: counts[card] };
+});
+entries.sort(function(a, b) {
+if (b.count !== a.count) return b.count - a.count;
+return a.card < b.card ? -1 : 1;
+});
+return { top: entries.slice(0, 5), total: total };
+}
+
+// 予想ボックスを組み立てる。候補はカード画像（サムネイル）のみを横に並べて表示し、
+// 名前・確率などのテキストは出さない。
+// 対象Pカード（Pで終わる全カード7種）の画像はオレンジ枠で目立たせる。
+// onPick が渡された場合、候補行をタップすると onPick(カード名) が呼ばれ、
+// 呼び出し側がそのカードを次の入力欄にセットする（候補が実際と違う場合もあるので入力枠は従来通り残す）。
+function buildPredictionBox(seq, cylinders, sideLabel, onPick) {
+const pred = computePrediction(seq, cylinders);
+if (!pred) return null;
+const box = document.createElement("div");
+box.className = "prediction";
+const title = document.createElement("div");
+title.className = "match-title";
+title.textContent = sideLabel + " 次の1枚予想（入力" + seq.length + "枚・一致" + pred.total + "か所）";
+box.appendChild(title);
+if (onPick) {
+const hint = document.createElement("div");
+hint.className = "predict-hint";
+hint.textContent = "候補をタップすると、次の入力欄に入ります";
+box.appendChild(hint);
+}
+const ul = document.createElement("ul");
+ul.className = "predict-list";
+for (let r = 0; r < pred.top.length; r++) {
+const entry = pred.top[r];
+const li = document.createElement("li");
+if (P_ALERT_TARGETS.indexOf(cardId(entry.card)) !== -1) {
+li.className = "p-target";
+} else if (entry.card.indexOf("★4") !== -1) {
+li.className = "star4";
+}
+if (onPick) {
+li.classList.add("tap");
+li.title = "タップで次の入力欄に入力";
+(function(card) {
+li.addEventListener("click", function() { onPick(card); });
+})(entry.card);
+}
+li.appendChild(makeThumb(entry.card));
+ul.appendChild(li);
+}
+box.appendChild(ul);
+return box;
+}
+
+// 1つのシリンダー分のライブ更新（カード選択が変わるたびに呼ばれる）
+// ・1枚以上入力があれば、結果エリア上部に「次の1枚予想」を表示する。
+// ・3枚そろった場合のみ、その下に従来の詳細結果を表示する。
+//   詳細の表示順: 1.完全一致(正向き) 2.完全一致(逆向き) 3.1枚ズレ候補(正向き) 4.1枚ズレ候補(逆向き)
+//   逆向き検索は「店員が補充時に天地逆に入れて配列全体が逆転した」ケースを拾う。
+//   1枚ズレ候補は、読み違い・ランダム混入で完全一致しないケースを「候補」として拾う。
+function updateSide(pickers, cylinders, resultArea, sideLabel) {
+resultArea.innerHTML = "";
+const chosen = [pickers[0].value, pickers[1].value, pickers[2].value];
+const seq = [];
+for (let s = 0; s < chosen.length; s++) {
+if (chosen[s]) seq.push(chosen[s]);
+}
+
+if (seq.length === 0) {
+return;
+}
+
+if (cylinders.length === 0) {
+resultArea.innerHTML =
+'<div class="alert alert-info">' + sideLabel + '：まだ配列データが登録されていません。配列が集まり次第追加しましょう！</div>';
+return;
+}
+
+// 予想候補をタップしたら、最初の空き入力欄にそのカードをセットする（select が onChange を発火し、検索が更新される）。
+// 3枚すべて入力済みの場合は入れる先がないので何もしない。
+const predBox = buildPredictionBox(seq, cylinders, sideLabel, function(card) {
+for (let p = 0; p < pickers.length; p++) {
+if (!pickers[p].value) {
+pickers[p].select(card);
+return;
+}
+}
+});
+if (predBox) {
+resultArea.appendChild(predBox);
+}
+
+if (!chosen[0] || !chosen[1] || !chosen[2]) {
+return;
+}
+
+const exactFwd = [], exactRev = [], fuzzyFwd = [], fuzzyRev = [];
+for (let cylIdx = 0; cylIdx < cylinders.length; cylIdx++) {
+const cyl = cylinders[cylIdx];
+const meta = CYLINDER_META[cylIdx] || null;
+const rev = cyl.slice().reverse();
+const orientations = [
+{ seq: cyl, reversed: false, exactList: exactFwd, fuzzyList: fuzzyFwd},
+{ seq: rev, reversed: true, exactList: exactRev, fuzzyList: fuzzyRev}
 ];
 for (let o = 0; o < orientations.length; o++) {
 const ori = orientations[o];
