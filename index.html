@@ -382,6 +382,17 @@
     .alert-warn { background: #fff8e1; color: #8d6e00; border: 1px solid #ffe082; }
     .match-card.candidate { border-style: dashed; background: rgba(255, 253, 245, 0.55); }
     .fuzzy-note { font-size: 0.88rem; color: #8d6e00; background: #fff8e1; border-radius: 6px; padding: 6px 10px; margin: 0 0 10px; }
+    .section-head { font-weight: 700; font-size: 1rem; margin: 14px 0 8px; color: var(--primary-dark); }
+    .section-head.reference { color: #8d6e00; }
+    .section-sub { font-size: 0.82rem; color: var(--muted); margin: 0 0 8px; }
+    .btn-fuzzy-toggle { display: block; width: 100%; background: #fff8e1; border: 1px solid #ffe082; color: #8d6e00; font-weight: 700; font-size: 0.92rem; padding: 10px; border-radius: 8px; cursor: pointer; margin-bottom: 12px; text-align: left; }
+    .diff-compare { display: flex; align-items: center; gap: 10px; background: #fff8e1; border-radius: 6px; padding: 8px 10px; margin: 0 0 10px; }
+    .diff-compare .diff-item { text-align: center; font-size: 0.75rem; font-weight: 700; color: #8d6e00; }
+    .diff-compare .thumb, .diff-compare .thumb-placeholder { width: 44px; height: 64px; display: block; margin: 0 auto 2px; }
+    .diff-compare .diff-x { font-size: 1.1rem; font-weight: 700; color: #c62828; }
+    .diff-compare .diff-text { font-size: 0.85rem; color: #8d6e00; }
+    .next-head { font-size: 0.85rem; font-weight: 700; color: var(--muted); margin: 0 0 6px; }
+    .p-alert.candidate { background: #fff8e1; border: 1px dashed #ffb300; color: #8d6e00; box-shadow: none; }
     .overflow-note { font-size: 0.85rem; color: var(--muted); margin: 4px 0 12px; }
     /* ===== 次の1枚予想 ===== */
     .prediction {
@@ -3768,7 +3779,7 @@ break;
 if (pIdx!== -1) {
 const pCard = m.alertCards[pIdx];
 const pAlert = document.createElement("div");
-pAlert.className = "p-alert";
+pAlert.className = "p-alert" + (m.candidate ? " candidate" : "");
 pAlert.appendChild(makeThumb(pCard));
 const pMsg = document.createElement("span");
 // 分類・開始位置が確定している断片では、P枠の候補表示にする
@@ -3785,7 +3796,7 @@ slotText = cands.length === 1
 : "P枠（" + cands.join("/") + "の" + cands.length + "種）";
 }
 }
-pMsg.textContent = "あと" + (pIdx + 1) + "回後に " +
+pMsg.textContent = (m.candidate ? "参考：この配列なら、あと" : "あと") + (pIdx + 1) + "回後に " +
 (slotText ? slotText : cardId(pCard).replace(/^OA5-/, "")) + "っチュ！" +
 (pIdx >= 15? "（15枚表示の範囲外）": "");
 pAlert.appendChild(pMsg);
@@ -3797,7 +3808,33 @@ title.className = "match-title";
 title.textContent = m.title;
 box.appendChild(title);
 
-if (m.note) {
+if (m.candidate && m.diff) {
+const dc = document.createElement("div");
+dc.className = "diff-compare";
+const itemIn = document.createElement("div");
+itemIn.className = "diff-item";
+itemIn.appendChild(makeThumb(m.diff.inputCard));
+const labIn = document.createElement("div");
+labIn.textContent = "入力 " + cardId(m.diff.inputCard).replace(/^OA5-/, "");
+itemIn.appendChild(labIn);
+const x = document.createElement("div");
+x.className = "diff-x";
+x.textContent = "≠";
+const itemArr = document.createElement("div");
+itemArr.className = "diff-item";
+itemArr.appendChild(makeThumb(m.diff.arrayCard));
+const labArr = document.createElement("div");
+labArr.textContent = "配列 " + cardId(m.diff.arrayCard).replace(/^OA5-/, "");
+itemArr.appendChild(labArr);
+const dt = document.createElement("div");
+dt.className = "diff-text";
+dt.textContent = "入力3枚のうち" + (m.diff.pos + 1) + "枚目だけが違います";
+dc.appendChild(itemIn);
+dc.appendChild(x);
+dc.appendChild(itemArr);
+dc.appendChild(dt);
+box.appendChild(dc);
+} else if (m.note) {
 const note = document.createElement("div");
 note.className = "fuzzy-note";
 note.textContent = m.note;
@@ -3811,6 +3848,10 @@ p.style.fontSize = "0.9rem";
 p.textContent = "この位置の直後で配列が終了しています。";
 box.appendChild(p);
 } else {
+const nh = document.createElement("div");
+nh.className = "next-head";
+nh.textContent = m.candidate ? "この配列だった場合、この先は…" : "この先は…";
+box.appendChild(nh);
 const ul = document.createElement("ul");
 ul.className = "next-list";
 for (let k = 0; k < m.cards.length; k++) {
@@ -4017,11 +4058,11 @@ cards: ori.seq.slice(i + 3, i + 18),
 alertCards: ori.seq.slice(i + 3, i + 23),
 candidate: true,
 meta: meta, matchIndex: i, reversed: ori.reversed,
-title: sideLabel + " 配列パターン #" + (cylIdx + 1) + "（" + (i + 1) + "枚目付近）" +
+title: "参考候補：配列 #" + (cylIdx + 1) + "（" + (i + 1) + "枚目付近）" +
 (meta && !ori.reversed ? "・分類" + meta.pattern : "") +
-(ori.reversed ? "（逆向き・1枚ズレ候補）" : "（1枚ズレ候補）"),
-note: "1枚ズレ候補：" + (fz.diffPos + 1) + "枚目がズレています（入力：" + chosen[fz.diffPos] +
-" ／ 配列側" + (ori.reversed? "（逆転した並び）": "") + "：" + fz.diffCard + "）"
+(ori.reversed ? "（逆向き）" : ""),
+diff: { pos: fz.diffPos, inputCard: chosen[fz.diffPos], arrayCard: fz.diffCard },
+note: ""
 });
 }
 }
@@ -4096,32 +4137,51 @@ resultArea.insertBefore(wantBanner, resultArea.firstChild);
 }
 
 if (exactAll.length > 0) {
-const banner = document.createElement("div");
-banner.className = "alert alert-success";
-banner.textContent = sideLabel + "：" + exactAll.length + " 件の該当配列が見つかりました！";
-resultArea.appendChild(banner);
+const head = document.createElement("div");
+head.className = "section-head";
+head.textContent = "本命：入力3枚が完全一致（" + exactAll.length + "件）";
+resultArea.appendChild(head);
 for (let mIdx = 0; mIdx < exactAll.length; mIdx++) {
 resultArea.appendChild(buildMatchBox(exactAll[mIdx]));
 }
 }
 
 if (fuzzyAll.length > 0) {
-const fbanner = document.createElement("div");
-fbanner.className = "alert alert-warn";
-fbanner.textContent = exactAll.length > 0
-? sideLabel + "：このほか、1枚ズレ候補が " + fuzzyAll.length + " 件あります（読み違い・ランダム混入の可能性）"
-: sideLabel + "：完全一致はありませんでしたが、1枚ズレ候補が " + fuzzyAll.length + " 件あります（読み違い・ランダム混入の可能性）";
-resultArea.appendChild(fbanner);
+const head = document.createElement("div");
+head.className = "section-head reference";
+head.textContent = "参考：入力3枚のうち2枚だけ一致した配列（" + fuzzyAll.length + "件）";
+resultArea.appendChild(head);
+const sub = document.createElement("p");
+sub.className = "section-sub";
+sub.textContent = exactAll.length > 0
+? "完全一致ではないので、予想は外れる可能性があります。読み違いやランダム混入のときの参考です。"
+: "完全一致はありませんでした。読み違いやランダム混入の可能性があるので、参考として見てください。";
+resultArea.appendChild(sub);
+const toggle = document.createElement("button");
+toggle.type = "button";
+toggle.className = "btn-fuzzy-toggle";
+toggle.textContent = "▽ 参考候補を開く（最大" + FUZZY_LIMIT + "件表示）";
+const body = document.createElement("div");
+body.style.display = "none";
+toggle.addEventListener("click", function() {
+const open = body.style.display !== "none";
+body.style.display = open ? "none" : "";
+toggle.textContent = open
+? "▽ 参考候補を開く（最大" + FUZZY_LIMIT + "件表示）"
+: "△ 参考候補を閉じる";
+});
+resultArea.appendChild(toggle);
 const shown = Math.min(fuzzyAll.length, FUZZY_LIMIT);
 for (let mIdx = 0; mIdx < shown; mIdx++) {
-resultArea.appendChild(buildMatchBox(fuzzyAll[mIdx]));
+body.appendChild(buildMatchBox(fuzzyAll[mIdx]));
 }
 if (fuzzyAll.length > FUZZY_LIMIT) {
 const over = document.createElement("div");
 over.className = "overflow-note";
-over.textContent = "1枚ズレ候補は他に " + (fuzzyAll.length - FUZZY_LIMIT) + " 件あります（表示は最大" + FUZZY_LIMIT + "件まで）。";
-resultArea.appendChild(over);
+over.textContent = "参考候補は他に " + (fuzzyAll.length - FUZZY_LIMIT) + " 件あります（表示は最大" + FUZZY_LIMIT + "件まで）。";
+body.appendChild(over);
 }
+resultArea.appendChild(body);
 }
 }
 
