@@ -3959,6 +3959,37 @@ box.appendChild(ul);
 return box;
 }
 
+// この先の並びがまったく同じ結果は、1つの箱にまとめる（配列番号は全部並べる）
+function groupMatches(list, sideLabel) {
+const groups = [];
+const byKey = {};
+for (let i = 0; i < list.length; i++) {
+const m = list[i];
+const key = m.cards.join("|") + "||" + (m.reversed ? "rev" : "fwd") + "||" +
+(m.diff ? m.diff.pos + ":" + m.diff.arrayCard : "") + "||" +
+(m.meta && !m.reversed ? m.meta.pattern : "");
+if (byKey[key]) {
+byKey[key].members.push(m);
+} else {
+const g = { first: m, members: [m] };
+byKey[key] = g;
+groups.push(g);
+}
+}
+return groups.map(function(g) {
+const m = g.first;
+if (g.members.length === 1) return m;
+const labels = g.members.map(function(x) {
+return "#" + (x.cylIdx + 1) + "（" + (x.matchIndex + 1) + "枚目付近）";
+}).join("・");
+const merged = Object.assign({}, m);
+merged.title = m.candidate
+? "参考候補：配列 " + labels + (m.reversed ? "（逆向き）" : "")
+: sideLabel + " 配列 " + labels + (m.reversed ? "（逆向きヒット）" : "");
+return merged;
+});
+}
+
 // 1つのシリンダー分のライブ更新（カード選択が変わるたびに呼ばれる）
 // ・1枚以上入力があれば、結果エリア上部に「次の1枚予想」を表示する。
 // ・3枚そろった場合のみ、その下に従来の詳細結果を表示する。
@@ -4043,7 +4074,7 @@ alertCards: ori.seq.slice(i + 3, i + 23),
 candidate: false,
 star4: star4Info,
 want: wantDist,
-meta: meta, matchIndex: i, reversed: ori.reversed,
+meta: meta, matchIndex: i, cylIdx: cylIdx, reversed: ori.reversed,
 title: sideLabel + " 配列パターン #" + (cylIdx + 1) + "（" + (i + 1) + "枚目付近）" +
 (meta && !ori.reversed ? "・分類" + meta.pattern : "") +
 (ori.reversed ? "（逆向きヒット）" : ""),
@@ -4057,7 +4088,7 @@ ori.fuzzyList.push({
 cards: ori.seq.slice(i + 3, i + 18),
 alertCards: ori.seq.slice(i + 3, i + 23),
 candidate: true,
-meta: meta, matchIndex: i, reversed: ori.reversed,
+meta: meta, matchIndex: i, cylIdx: cylIdx, reversed: ori.reversed,
 title: "参考候補：配列 #" + (cylIdx + 1) + "（" + (i + 1) + "枚目付近）" +
 (meta && !ori.reversed ? "・分類" + meta.pattern : "") +
 (ori.reversed ? "（逆向き）" : ""),
@@ -4139,10 +4170,12 @@ resultArea.insertBefore(wantBanner, resultArea.firstChild);
 if (exactAll.length > 0) {
 const head = document.createElement("div");
 head.className = "section-head";
-head.textContent = "本命：入力3枚が完全一致（" + exactAll.length + "件）";
+const exactGroups = groupMatches(exactAll, sideLabel);
+head.textContent = "本命：入力3枚が完全一致（" + exactAll.length + "件" +
+(exactGroups.length < exactAll.length ? "・同じ先行き" + exactGroups.length + "パターンに集約" : "") + "）";
 resultArea.appendChild(head);
-for (let mIdx = 0; mIdx < exactAll.length; mIdx++) {
-resultArea.appendChild(buildMatchBox(exactAll[mIdx]));
+for (let mIdx = 0; mIdx < exactGroups.length; mIdx++) {
+resultArea.appendChild(buildMatchBox(exactGroups[mIdx]));
 }
 }
 
@@ -4171,14 +4204,15 @@ toggle.textContent = open
 : "△ 参考候補を閉じる";
 });
 resultArea.appendChild(toggle);
-const shown = Math.min(fuzzyAll.length, FUZZY_LIMIT);
+const fuzzyGroups = groupMatches(fuzzyAll, sideLabel);
+const shown = Math.min(fuzzyGroups.length, FUZZY_LIMIT);
 for (let mIdx = 0; mIdx < shown; mIdx++) {
-body.appendChild(buildMatchBox(fuzzyAll[mIdx]));
+body.appendChild(buildMatchBox(fuzzyGroups[mIdx]));
 }
-if (fuzzyAll.length > FUZZY_LIMIT) {
+if (fuzzyGroups.length > FUZZY_LIMIT) {
 const over = document.createElement("div");
 over.className = "overflow-note";
-over.textContent = "参考候補は他に " + (fuzzyAll.length - FUZZY_LIMIT) + " 件あります（表示は最大" + FUZZY_LIMIT + "件まで）。";
+over.textContent = "参考候補は他に " + (fuzzyGroups.length - FUZZY_LIMIT) + " パターンあります（表示は最大" + FUZZY_LIMIT + "件まで）。";
 body.appendChild(over);
 }
 resultArea.appendChild(body);
