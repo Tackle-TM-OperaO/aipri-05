@@ -3983,18 +3983,22 @@ return box;
 // この先の並びがまったく同じ結果は、1つの箱にまとめる（配列番号は全部並べる）
 function groupMatches(list, sideLabel) {
 const groups = [];
-const byKey = {};
-for (let i = 0; i < list.length; i++) {
-const m = list[i];
-const key = m.cards.join("|") + "||" + (m.reversed ? "rev" : "fwd") + "||" +
-(m.diff ? m.diff.pos + ":" + m.diff.arrayCard : "") + "||" +
-(m.meta && !m.reversed ? m.meta.pattern : "");
-if (byKey[key]) {
-byKey[key].members.push(m);
+const sorted = list.slice().sort(function(a,b){ return b.cards.length - a.cards.length; });
+for (let i = 0; i < sorted.length; i++) {
+const m = sorted[i];
+let found = null;
+for (let gIdx = 0; gIdx < groups.length; gIdx++) {
+const gc = groups[gIdx].first.cards;
+let same = true;
+for (let c = 0; c < m.cards.length; c++) {
+if (gc[c] !== m.cards[c]) { same = false; break; }
+}
+if (same) { found = groups[gIdx]; break; }
+}
+if (found) {
+found.members.push(m);
 } else {
-const g = { first: m, members: [m] };
-byKey[key] = g;
-groups.push(g);
+groups.push({ first: m, members: [m] });
 }
 }
 return groups.map(function(g) {
