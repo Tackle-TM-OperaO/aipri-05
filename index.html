@@ -3944,7 +3944,7 @@ entries.sort(function(a, b) {
 if (b.count !== a.count) return b.count - a.count;
 return a.card < b.card ? -1 : 1;
 });
-return { top: entries.slice(0, 5), total: total };
+return { top: entries.slice(0, 6), total: total, kinds: entries.length };
 }
 
 // 予想ボックスを組み立てる。候補はカード画像（サムネイル）のみを横に並べて表示し、
@@ -3959,12 +3959,12 @@ const box = document.createElement("div");
 box.className = "prediction";
 const title = document.createElement("div");
 title.className = "match-title";
-title.textContent = sideLabel + " 次の1枚予想（入力" + seq.length + "枚・一致" + pred.total + "か所）";
+title.textContent = (pred.kinds > 6 ? pred.kinds + "枚中、6枚表示 " : "") + "次の1枚予想";
 box.appendChild(title);
 if (onPick) {
 const hint = document.createElement("div");
 hint.className = "predict-hint";
-hint.textContent = "候補をタップすると、次の入力欄に入ります";
+hint.textContent = "候補をタップすると、次の入力欄に入ります" + (pred.kinds > 6 ? " ★候補になければ入力してね！" : "");
 box.appendChild(hint);
 }
 const ul = document.createElement("ul");
