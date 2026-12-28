@@ -3959,12 +3959,13 @@ const box = document.createElement("div");
 box.className = "prediction";
 const title = document.createElement("div");
 title.className = "match-title";
-title.textContent = (pred.kinds > 6 ? pred.kinds + "枚中、6枚表示 " : "") + "次の1枚予想";
+title.textContent = "次の1枚予想" + (pred.kinds > 6 ? "（候補" + pred.kinds + "枚中6枚表示中）" : "");
 box.appendChild(title);
 if (onPick) {
 const hint = document.createElement("div");
 hint.className = "predict-hint";
-hint.textContent = "候補をタップすると、次の入力欄に入ります" + (pred.kinds > 6 ? " ★候補になければ入力してね！" : "");
+hint.style.whiteSpace = "pre-line";
+hint.textContent = "候補をタップすると、次の入力欄に入ります" + (pred.kinds > 6 ? "\n★候補になければ入力してね！" : "");
 box.appendChild(hint);
 }
 const ul = document.createElement("ul");
